@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Фолио — 3D-анимация книг и журналов</title>
+    <meta
+      name="description"
+      content="Превращайте плоские обложки книг и журналов в живые 3D-сцены прямо в браузере — без сложных видеоредакторов."
+    />
+    <meta property="og:title" content="Фолио — 3D-анимация книг и журналов" />
+    <meta
+      property="og:description"
+      content="Превращайте плоские обложки книг и журналов в живые 3D-сцены прямо в браузере — без сложных видеоредакторов."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-[#1D1D1F] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
