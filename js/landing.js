@@ -13,9 +13,9 @@ const RESOLUTIONS = ['720p', '1080p', '2K', '4K'];
 
 const EDITOR_BG_SWATCHES = [
   { id: 'obsidian', hex: '#141418', label: 'Тёмный', darkText: false },
-  { id: 'alabaster', hex: '#F5F5F7', label: 'Светлый', darkText: true },
-  { id: 'violet', hex: '#5A36D6', label: 'Индиго', darkText: false },
-  { id: 'crimson', hex: '#C62828', label: 'Кармин', darkText: false },
+  { id: 'alabaster', hex: '#F6F4EF', label: 'Бумага', darkText: true },
+  { id: 'violet', hex: '#1F5E3B', label: 'Лесной', darkText: false },
+  { id: 'crimson', hex: '#8F2D22', label: 'Терракот', darkText: false },
 ];
 
 const DISTORTION_MODES = [
@@ -28,13 +28,13 @@ const DISTORTION_MODES = [
 const EDITOR_STEPS = [
   {
     num: '01',
-    title: 'Свои обложки',
-    body: 'Загрузите лицевую обложку и внутренний разворот книги или журнала в один клик.',
+    title: 'Учебники колледжа',
+    body: 'Выберите издание ГАОУСПО «ОАК» — агрономия, агротехника, ботаника, ветеринария или теплицы.',
   },
   {
     num: '02',
     title: 'Живая типографика',
-    body: 'Меняйте заголовок, номер выпуска, надпись на корешке, сетку вёрстки и фактуру бумаги.',
+    body: 'Редактируйте название дисциплины, курс, корешок, вёрстку обложки и фактуру переплёта.',
   },
   {
     num: '03',
@@ -43,8 +43,8 @@ const EDITOR_STEPS = [
   },
   {
     num: '04',
-    title: 'Физика переплёта',
-    body: 'Регулируйте толщину блока, шёлковую закладку-ляссе и плавное раскрытие страниц в 3D.',
+    title: 'Чтение и схемы в 3D',
+    body: 'Плавно раскрывайте книгу в 3D, перелистывайте страницы и изучайте агрономические схемы.',
   },
 ];
 
@@ -119,20 +119,21 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
     bend: 0,
     twist: 0,
     warp: 0,
-    bgHex: '#F5F5F7',
+    bgHex: '#F6F4EF',
     isometricWall: false,
     wallScrollShift: 0,
     soloFocus: false,
   };
 
   rootContainer.innerHTML = `
-    <div class="min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
+    <div class="min-h-screen" style="background-color: #F6F4EF; color: #181C17;">
       <!-- Floating 3-Zone Top Navigation Bar -->
       <div class="fixed top-4 inset-x-0 z-50 px-4 sm:px-8 pointer-events-none">
-        <header class="pointer-events-auto max-w-[1320px] mx-auto h-14 px-4 sm:px-5 bg-white/95 border border-black/[0.08] rounded-full shadow-[0_2px_18px_rgba(0,0,0,0.04)] flex items-center justify-between gap-6">
-          <button type="button" data-scroll="0" class="flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.03em] text-[#1D1D1F] whitespace-nowrap shrink-0 cursor-pointer">
+        <header class="pointer-events-auto max-w-[1320px] mx-auto h-14 px-4 sm:px-5 rounded-full shadow-[0_2px_18px_rgba(24,28,23,0.06)] flex items-center justify-between gap-6 border" style="background-color: rgba(252, 250, 245, 0.92); backdrop-filter: blur(12px); border-color: rgba(24, 28, 23, 0.09);">
+          <button type="button" data-scroll="0" class="flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.03em] whitespace-nowrap shrink-0 cursor-pointer" style="color: #181C17;">
             ${folioLogoMarkHtml('w-6 h-6')}
             <span>фолио</span>
+            <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full" style="color: #1F5E3B; background-color: rgba(31, 94, 59, 0.09);">ОАК</span>
           </button>
 
           <nav aria-label="Разделы сайта" class="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#1D1D1F]/75">
@@ -143,8 +144,8 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
             <button type="button" data-open-studio="grid" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Студия</button>
           </nav>
 
-          <button type="button" data-open-studio="grid" class="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-semibold text-white bg-[#1D1D1F] hover:bg-[#323236] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-            <span>Открыть студию</span>
+          <button type="button" data-open-studio="flip" class="oak-btn-primary inline-flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            <span>Открыть и читать</span>
             ${iconSvg('arrowRight', 'w-3.5 h-3.5')}
           </button>
         </header>
@@ -169,25 +170,30 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
             <!-- CHAPTER 1: HERO -->
             <section class="js-chap-hero absolute inset-0 z-10 pt-24 pb-10 px-5 sm:px-10 lg:px-14 flex flex-col justify-between">
-              <div class="max-w-[1380px] w-full mx-auto flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 pt-2">
-                <h1 class="text-[clamp(2.9rem,6.4vw,6rem)] font-semibold tracking-[-0.045em] leading-[0.93] text-[#1D1D1F]">
-                  <span class="block js-dissolve-group" data-mult="1">${buildDissolveSpansHtml('Книги и')}</span>
-                  <span class="block js-dissolve-group" data-mult="1.12">${buildDissolveSpansHtml('журналы')}</span>
-                </h1>
+              <div class="max-w-[1380px] w-full mx-auto">
+                <div class="mb-3">
+                  <span class="oak-eyebrow-pill">ГАОУСПО «ОАК» · 3D-БИБЛИОТЕКА УЧЕБНЫХ ИЗДАНИЙ</span>
+                </div>
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 pt-1">
+                  <h1 class="text-[clamp(2.9rem,6.4vw,6rem)] font-semibold tracking-[-0.045em] leading-[0.93]" style="color: #181C17;">
+                    <span class="block js-dissolve-group" data-mult="1">${buildDissolveSpansHtml('Учебники')}</span>
+                    <span class="block js-dissolve-group" data-mult="1.12">${buildDissolveSpansHtml('колледжа')}</span>
+                  </h1>
 
-                <div class="text-[clamp(2.9rem,6.4vw,6rem)] font-semibold tracking-[-0.045em] leading-[0.95] text-[#1D1D1F] lg:text-right">
-                  <div class="js-dissolve-group" data-mult="1">${buildDissolveSpansHtml('в живом', true)}</div>
-                  <div class="js-hero-ticker-wrap inline-flex items-center gap-1 sm:gap-2 leading-[1.28]">
-                    <span aria-hidden="true">(</span>
-                    <span class="inline-block overflow-hidden h-[1.28em] [clip-path:inset(0)] align-middle">
-                      <span class="flex flex-col animate-word-ticker will-change-transform">
-                        <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">объёме</span>
-                        <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">фокусе</span>
-                        <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">ритме</span>
-                        <span aria-hidden="true" class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0 select-none">объёме</span>
+                  <div class="text-[clamp(2.9rem,6.4vw,6rem)] font-semibold tracking-[-0.045em] leading-[0.95] lg:text-right" style="color: #181C17;">
+                    <div class="js-dissolve-group" data-mult="1">${buildDissolveSpansHtml('в живом', true)}</div>
+                    <div class="js-hero-ticker-wrap inline-flex items-center gap-1 sm:gap-2 leading-[1.28]" style="color: #1F5E3B;">
+                      <span aria-hidden="true" style="color: #181C17;">(</span>
+                      <span class="inline-block overflow-hidden h-[1.28em] [clip-path:inset(0)] align-middle font-editorial italic">
+                        <span class="flex flex-col animate-word-ticker will-change-transform">
+                          <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">объёме</span>
+                          <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">схемах</span>
+                          <span class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0">ритме</span>
+                          <span aria-hidden="true" class="h-[1.28em] leading-[1.28em] flex items-center justify-center shrink-0 select-none">объёме</span>
+                        </span>
                       </span>
-                    </span>
-                    <span aria-hidden="true">)</span>
+                      <span aria-hidden="true" style="color: #181C17;">)</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -197,19 +203,19 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
                   <span>Листайте вниз ↓</span>
                 </div>
                 <div class="md:col-span-4">
-                  <p class="text-[15px] sm:text-[16px] font-medium leading-[1.4] text-[#1D1D1F] max-w-[34ch]">
-                    Фолио превращает плоские обложки книг и журналов в объёмную 3D-подачу — прямо в браузере.
+                  <p class="text-[15px] sm:text-[16px] font-medium leading-[1.4] max-w-[34ch]" style="color: #181C17;">
+                    Интерактивная 3D-библиотека аграрного колледжа: открывайте книги, читайте лекции и изучайте схемы прямо в браузере.
                   </p>
                 </div>
                 <div class="md:col-span-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                   <div class="space-y-1">
                     <p class="text-[14px] leading-[1.4] text-[#6E6E73] max-w-[28ch]">
-                      Загрузите макет, выберите сценарий движения и настройте свет.
+                      Агрономия, агротехника, ветеринария и теплицы 4.0.
                     </p>
-                    <p class="text-[12px] text-[#6E6E73]/80">Без регистрации и установки</p>
+                    <p class="text-[12px] font-semibold" style="color: #1F5E3B;">ГАОУСПО «ОАК» · ФГОС СПО</p>
                   </div>
-                  <button type="button" data-open-studio="grid" class="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-[14px] font-semibold text-white bg-[#1D1D1F] hover:bg-[#323236] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-end">
-                    <span>Создать 3D-сцену</span>
+                  <button type="button" data-open-flip="1" class="oak-btn-primary inline-flex items-center justify-center gap-2.5 px-6 py-3 text-[14px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-end shadow-sm">
+                    <span>Открыть книги в 3D</span>
                     ${iconSvg('arrowRight', 'w-4 h-4')}
                   </button>
                 </div>
@@ -218,24 +224,25 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
             <!-- CHAPTER 2: PRESET SHOWCASE -->
             <section class="js-chap-good absolute inset-0 z-10 px-5 sm:px-10 lg:px-14 pb-10 lg:pb-0 flex items-end lg:items-center hidden">
-              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[56%] bg-[linear-gradient(to_top,#F5F5F7_62%,transparent_100%)] pointer-events-none"></div>
-              <div aria-hidden="true" class="hidden lg:block absolute inset-y-0 right-0 w-[56%] bg-[linear-gradient(to_right,transparent_0%,#F5F5F7_24%,#F5F5F7_100%)] pointer-events-none"></div>
+              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[56%] pointer-events-none" style="background: linear-gradient(to top, #F6F4EF 62%, transparent 100%);"></div>
+              <div aria-hidden="true" class="hidden lg:block absolute inset-y-0 right-0 w-[56%] pointer-events-none" style="background: linear-gradient(to right, transparent 0%, #F6F4EF 24%, #F6F4EF 100%);"></div>
               <div class="relative z-10 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
                 <div class="hidden lg:block lg:col-span-6"></div>
                 <div class="lg:col-span-6 lg:pl-14">
-                  <h2 class="text-[clamp(2.8rem,5.6vw,5.1rem)] font-semibold tracking-[-0.045em] leading-[0.94] text-[#1D1D1F] max-w-[11ch]">
-                    Готовые 3D-сцены
+                  <span class="oak-eyebrow-pill mb-4">Предметная коллекция ОАК</span>
+                  <h2 class="text-[clamp(2.8rem,5.6vw,5.1rem)] font-semibold tracking-[-0.045em] leading-[0.94] max-w-[11ch]" style="color: #181C17;">
+                    Аграрные 3D-издания
                   </h2>
                   <div class="mt-9 grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-[520px]">
-                    <p class="text-[15px] font-medium leading-[1.45] text-[#1D1D1F]">
-                      Более 20 продуманных сценариев движения для книг, альбомов, каталогов и журналов.
+                    <p class="text-[15px] font-medium leading-[1.45]" style="color: #181C17;">
+                      Пособия по севообороту, сельхозмашинам, ботанике, ветеринарии и гидропонике в объёмной подаче.
                     </p>
                     <p class="text-[15px] leading-[1.45] text-[#6E6E73] sm:mt-8">
-                      Подставьте свою обложку, задайте траекторию камеры и уточните каждую деталь переплёта.
+                      Откройте любую книгу, перелистывайте развороты с плавной анимацией и разбирайте наглядные схемы.
                     </p>
                   </div>
                   <div class="mt-9">
-                    <button type="button" data-open-studio="mosaic" class="inline-flex items-center gap-2.5 px-6 py-3 text-[14px] font-semibold text-white bg-[#1D1D1F] hover:bg-[#323236] rounded-full transition-colors whitespace-nowrap cursor-pointer">
+                    <button type="button" data-open-studio="mosaic" class="oak-btn-primary inline-flex items-center gap-2.5 px-6 py-3 text-[14px] font-semibold rounded-full transition-colors whitespace-nowrap cursor-pointer">
                       <span>Открыть библиотеку</span>
                       ${iconSvg('arrowRight', 'w-4 h-4')}
                     </button>
@@ -246,7 +253,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
             <!-- CHAPTER 3: PRESET CATEGORIES + RULER -->
             <section id="library" class="js-chap-cats absolute inset-0 z-10 pt-20 pb-8 lg:pt-24 lg:pb-10 px-5 sm:px-10 lg:px-14 flex items-end lg:items-center hidden">
-              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[62%] bg-[linear-gradient(to_top,#F5F5F7_72%,transparent_100%)] pointer-events-none"></div>
+              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[62%] pointer-events-none" style="background: linear-gradient(to top, #F6F4EF 72%, transparent 100%);"></div>
               <div class="relative z-10 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-8">
                 <div class="lg:col-span-6 flex items-stretch gap-5 sm:gap-8">
                   <div aria-hidden="true" class="hidden sm:flex flex-col justify-between py-2 w-4 shrink-0 js-cat-ruler">
@@ -351,7 +358,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
             <!-- CHAPTER 6: MAKE IT ONCE -> SEND IT OUT -->
             <section id="formats" class="js-chap-export absolute inset-0 z-10 pt-20 pb-8 lg:pt-24 lg:pb-10 px-5 sm:px-10 lg:px-14 flex items-end lg:items-center hidden">
-              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[56%] bg-[linear-gradient(to_top,#F5F5F7_68%,transparent_100%)] pointer-events-none"></div>
+              <div aria-hidden="true" class="lg:hidden absolute inset-x-0 bottom-0 h-[56%] pointer-events-none" style="background: linear-gradient(to top, #F6F4EF 68%, transparent 100%);"></div>
               <div class="relative z-10 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 <div class="lg:col-span-6">
                   <h2 class="text-[clamp(2.3rem,5.2vw,4.8rem)] font-semibold tracking-[-0.045em] leading-[0.95] text-[#1D1D1F]">
@@ -415,19 +422,19 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
           <div class="max-w-[1380px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-10">
             <div>
               <h2 class="text-[clamp(2.5rem,5.2vw,4.75rem)] font-semibold tracking-[-0.045em] leading-[0.96] text-[#1D1D1F] [text-wrap:balance] max-w-[14ch]">
-                Загрузите обложку и соберите 3D-сцену
+                Откройте учебник в 3D и изучите схемы
               </h2>
               <p class="mt-5 text-[15px] text-[#6E6E73]">
-                Без регистрации и сложных программ — весь редактор работает прямо в браузере.
+                Учебные пособия и практикумы ГАОУСПО «ОАК» с живым перелистыванием прямо в браузере.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-              <button type="button" data-open-studio="grid" class="inline-flex items-center gap-2.5 px-7 py-3.5 text-[14px] font-semibold text-white bg-[#1D1D1F] hover:bg-[#323236] rounded-full transition-colors whitespace-nowrap cursor-pointer">
-                <span>Открыть студию</span>
+              <button type="button" data-open-flip="1" class="oak-btn-primary inline-flex items-center gap-2.5 px-7 py-3.5 text-[14px] font-semibold rounded-full transition-colors whitespace-nowrap cursor-pointer">
+                <span>Открыть и читать</span>
                 ${iconSvg('arrowRight', 'w-4 h-4')}
               </button>
-              <button type="button" data-open-flip="1" class="inline-flex items-center gap-2.5 px-7 py-3.5 text-[14px] font-semibold text-[#1D1D1F] bg-[#F5F5F7] hover:bg-[#E7E7EC] rounded-full transition-colors whitespace-nowrap cursor-pointer">
-                <span>Режим листания</span>
+              <button type="button" data-open-studio="grid" class="inline-flex items-center gap-2.5 px-7 py-3.5 text-[14px] font-semibold rounded-full transition-colors whitespace-nowrap cursor-pointer border border-black/[0.1]" style="color: #181C17; background-color: #F6F4EF;">
+                <span>Вся коллекция</span>
               </button>
             </div>
           </div>
@@ -435,12 +442,12 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       </main>
 
       <!-- QUIET EDITORIAL FOOTER -->
-      <footer class="relative z-20 border-t border-black/[0.08] bg-[#F5F5F7] pt-14 pb-8 px-5 sm:px-10 lg:px-14">
+      <footer class="relative z-20 border-t border-black/[0.08] pt-14 pb-8 px-5 sm:px-10 lg:px-14" style="background-color: #F6F4EF;">
         <div class="max-w-[1380px] mx-auto">
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-8 pb-12">
             <div>
-              <p class="text-[18px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">Объёмная подача для книг и журналов</p>
-              <p class="mt-1 text-[14px] text-[#6E6E73]">Интерактивная 3D-визуализация изданий прямо в браузере</p>
+              <p class="text-[18px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">Учебные 3D-издания аграрного колледжа</p>
+              <p class="mt-1 text-[14px] text-[#6E6E73]">Интерактивные книги, лекции и схемы ГАОУСПО «ОАК»</p>
             </div>
             <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-[14px] text-[#6E6E73]">
               <button type="button" data-scroll="0.35" class="hover:text-[#1D1D1F] transition-colors cursor-pointer">Библиотека</button>
@@ -453,8 +460,8 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
             фолио
           </div>
           <div class="pt-5 border-t border-black/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-[#6E6E73]">
-            <span>© 2026 Фолио</span>
-            <span>Студия 3D-анимации книг и журналов</span>
+            <span>© 2026 Фолио · ГАОУСПО «ОАК»</span>
+            <span>3D-книги и схемы аграрного колледжа</span>
           </div>
         </div>
       </footer>
@@ -525,7 +532,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       storyState.bend = 0;
       storyState.twist = 0;
       storyState.warp = 0;
-      storyState.bgHex = '#F5F5F7';
+      storyState.bgHex = '#F6F4EF';
       return;
     }
 
@@ -546,7 +553,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       storyState.bend = 0;
       storyState.twist = 0;
       storyState.warp = 0;
-      storyState.bgHex = '#F5F5F7';
+      storyState.bgHex = '#F6F4EF';
       return;
     }
 
@@ -573,7 +580,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       storyState.bend = 0;
       storyState.twist = 0;
       storyState.warp = 0;
-      storyState.bgHex = '#F5F5F7';
+      storyState.bgHex = '#F6F4EF';
       return;
     }
 
@@ -604,7 +611,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
         );
         storyState.bgHex = EDITOR_BG_SWATCHES[Math.max(0, swatchCycle)].hex;
       } else {
-        storyState.bgHex = '#F5F5F7';
+        storyState.bgHex = '#F6F4EF';
       }
       return;
     }
@@ -630,7 +637,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       storyState.bend = mode.bend;
       storyState.twist = mode.twist;
       storyState.warp = mode.warp;
-      storyState.bgHex = '#F5F5F7';
+      storyState.bgHex = '#F6F4EF';
       return;
     }
 
@@ -647,7 +654,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
     storyState.bend = 0;
     storyState.twist = 0;
     storyState.warp = 0;
-    storyState.bgHex = '#F5F5F7';
+    storyState.bgHex = '#F6F4EF';
   }
 
   function updateUI() {
@@ -674,7 +681,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
         ? selectedDistortIdx
         : Math.min(DISTORTION_MODES.length - 1, Math.floor(distortLocal * DISTORTION_MODES.length));
 
-    let currentBgHex = '#F5F5F7';
+    let currentBgHex = '#F6F4EF';
     if (p >= 0.58 && p < 0.78) {
       if (selectedBgIdx !== null) {
         currentBgHex = EDITOR_BG_SWATCHES[selectedBgIdx].hex;
@@ -689,7 +696,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
     const isDarkStoryBg =
       editorVis > 0.25 &&
-      (currentBgHex === '#141418' || currentBgHex === '#5A36D6' || currentBgHex === '#C62828');
+      (currentBgHex === '#141418' || currentBgHex === '#1F5E3B' || currentBgHex === '#8F2D22');
 
     // Progress rail
     railDots.forEach((dot) => {
@@ -853,7 +860,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
       distortBtns.forEach((btn, idx) => {
         const active = idx === activeDistortIdx;
         btn.className = `js-distort-btn px-4 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
-          active ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+          active ? 'oak-active-pill' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
         }`;
       });
     } else {
@@ -881,13 +888,13 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
     expAspectBtns.forEach((btn) => {
       const active = btn.dataset.aspect === previewAspect;
       btn.className = `js-exp-aspect px-3 py-1.5 text-[12px] font-mono-tabular rounded-full transition-colors cursor-pointer ${
-        active ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+        active ? 'oak-active-pill' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
       }`;
     });
     expResBtns.forEach((btn) => {
       const active = btn.dataset.res === previewRes;
       btn.className = `js-exp-res px-3 py-1.5 text-[12px] font-mono-tabular rounded-full transition-colors cursor-pointer ${
-        active ? 'bg-[#6E6E73] text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+        active ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
       }`;
     });
   }
@@ -941,7 +948,7 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
   rootContainer.querySelectorAll('[data-open-flip]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      onOpenStudio('flip', 'monolith-book');
+      onOpenStudio('flip', 'agronomy-manual');
     });
   });
 

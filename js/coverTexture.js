@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawBookPageCanvas } from './agroPages.js';
 
 function hexLuminance(hex) {
   const clean = (hex || '#1D1D1F').replace('#', '').trim();
@@ -161,80 +162,129 @@ export function drawFrontCoverCanvas(canvas, spec, img) {
   const titleText = (spec.title || 'ФОЛИО').trim();
   const subtitleText = (spec.subtitle || '').trim();
   const issueText = (spec.issue || '').trim();
+  const TEXTBOOK_CODES = {
+    agronomy: 'ФГОС СПО 35.02.05 · УДК 631.5',
+    agrotech: 'ФГОС СПО 35.02.16 · УДК 631.3',
+    botany: 'ФГОС СПО 35.02.05 · УДК 581.1',
+    veterinary: 'ФГОС СПО 36.02.01 · УДК 619',
+    greenhouse: 'ФГОС СПО 35.02.05 · УДК 631.54',
+    oakCampus: 'ГАОУСПО «ОАК» · УДК 63(075)',
+  };
+  const academicCode = TEXTBOOK_CODES[spec.schemeTopic || 'agronomy'] || 'ФГОС СПО · ГАОУСПО «ОАК»';
+
+  // Top institutional publisher header band on subject textbooks
+  if (spec.layoutStyle !== 'clean') {
+    ctx.save();
+    ctx.fillStyle = frontTextColor;
+    ctx.globalAlpha = 0.72;
+    ctx.font = `600 15px "Inter", sans-serif`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText('ГАОУСПО «ОАК» · СЕРИЯ «АГРОЗНАНИЕ»', 56, 24, W - 260);
+    ctx.textAlign = 'right';
+    ctx.fillText(academicCode, W - 48, 24, 240);
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(56, 48, W - 104, 1.5);
+    ctx.restore();
+  }
 
   if (spec.layoutStyle === 'swiss') {
     ctx.fillStyle = frontTextColor;
     ctx.textBaseline = 'top';
-    const fontSize = titleText.length > 9 ? 76 : titleText.length > 6 ? 104 : 132;
-    ctx.font = `800 ${fontSize}px "Manrope", "Helvetica Neue", sans-serif`;
-    ctx.fillText(titleText, 48, 44, W - 96);
+    const fontSize = titleText.length > 9 ? 72 : titleText.length > 6 ? 98 : 122;
+    ctx.font = `800 ${fontSize}px "Onest", "Inter", sans-serif`;
+    ctx.fillText(titleText, 56, 62, W - 112);
 
     ctx.fillStyle = spec.accentColor;
-    ctx.fillRect(48, 44 + fontSize + 14, 108, 6);
+    ctx.fillRect(56, 62 + fontSize + 14, 112, 6);
 
     ctx.fillStyle = frontTextColor;
-    ctx.globalAlpha = 0.85;
-    ctx.font = `500 20px "JetBrains Mono", monospace`;
+    ctx.globalAlpha = 0.86;
+    ctx.font = `600 18px "Inter", sans-serif`;
     ctx.textAlign = 'right';
-    ctx.fillText(issueText, W - 48, 56, 300);
+    ctx.fillText(issueText, W - 48, 70, 290);
     ctx.textAlign = 'left';
 
+    // Crisp hardcover lower publisher plaque
     ctx.globalAlpha = 0.94;
-    ctx.font = `600 28px "Manrope", sans-serif`;
-    ctx.fillText(subtitleText, 48, H - 96, W - 180);
+    ctx.fillStyle = frontTextColor;
+    ctx.font = `600 26px "Onest", "Inter", sans-serif`;
+    ctx.fillText(subtitleText, 56, H - 108, W - 200);
 
-    ctx.font = `500 18px "JetBrains Mono", monospace`;
+    ctx.font = `600 16px "Inter", sans-serif`;
     ctx.textAlign = 'right';
-    ctx.globalAlpha = 0.75;
-    ctx.fillText(spec.isMagazine ? 'ISSN 2026-09' : 'EDITION I', W - 48, H - 86);
+    ctx.globalAlpha = 0.78;
+    ctx.fillText(spec.isMagazine ? 'ISSN 2026-09' : 'УЧЕБНИК · ОАК', W - 48, H - 98);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
   } else if (spec.layoutStyle === 'editorial') {
     ctx.fillStyle = frontTextColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.font = `500 20px "JetBrains Mono", monospace`;
-    ctx.globalAlpha = 0.78;
-    ctx.fillText(issueText, W / 2, 46, W - 112);
+    ctx.font = `600 18px "Inter", sans-serif`;
+    ctx.globalAlpha = 0.76;
+    ctx.fillText(issueText, W / 2, 64, W - 120);
 
     ctx.globalAlpha = 1;
-    const serifSize = titleText.length > 9 ? 72 : 96;
-    ctx.font = `600 ${serifSize}px "Cormorant Garamond", Georgia, serif`;
-    ctx.fillText(titleText, W / 2, 86, W - 112);
+    const serifSize = titleText.length > 9 ? 68 : 90;
+    ctx.font = `700 ${serifSize}px "Cormorant Garamond", Georgia, serif`;
+    ctx.fillText(titleText, W / 2, 98, W - 120);
 
-    ctx.font = `500 24px "Manrope", sans-serif`;
-    ctx.globalAlpha = 0.86;
-    ctx.fillText(subtitleText, W / 2, H - 72, W - 112);
+    // Fine framed window border around central textbook illustration plate
+    ctx.strokeStyle = spec.accentColor;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(56, 230, W - 112, H - 340);
+
+    ctx.fillStyle = frontTextColor;
+    ctx.font = `500 22px "Onest", "Inter", sans-serif`;
+    ctx.globalAlpha = 0.88;
+    ctx.fillText(subtitleText, W / 2, H - 72, W - 120);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
   } else if (spec.layoutStyle === 'poster') {
     ctx.fillStyle = frontTextColor;
     ctx.textBaseline = 'top';
-    ctx.font = `500 20px "JetBrains Mono", monospace`;
+    ctx.font = `600 18px "Inter", sans-serif`;
     ctx.globalAlpha = 0.88;
-    ctx.fillText(issueText, 48, 48, W - 96);
+    ctx.fillText(issueText, 56, 64, W - 112);
 
     ctx.globalAlpha = 1;
     ctx.textBaseline = 'bottom';
-    const bigSize = titleText.length > 9 ? 84 : 118;
-    ctx.font = `800 ${bigSize}px "Manrope", sans-serif`;
-    ctx.fillText(titleText, 48, H - 94, W - 96);
+    const bigSize = titleText.length > 9 ? 78 : 108;
+    ctx.font = `800 ${bigSize}px "Onest", "Inter", sans-serif`;
+    ctx.fillText(titleText, 56, H - 102, W - 112);
 
-    ctx.font = `500 26px "Manrope", sans-serif`;
-    ctx.globalAlpha = 0.9;
-    ctx.fillText(subtitleText, 48, H - 48, W - 96);
+    ctx.fillStyle = spec.accentColor;
+    ctx.fillRect(56, H - 90, 88, 4);
+
+    ctx.fillStyle = frontTextColor;
+    ctx.font = `500 24px "Onest", "Inter", sans-serif`;
+    ctx.globalAlpha = 0.92;
+    ctx.fillText(subtitleText, 56, H - 48, W - 112);
     ctx.globalAlpha = 1;
   }
 
-  const crease = ctx.createLinearGradient(0, 0, 34, 0);
-  crease.addColorStop(0, 'rgba(0, 0, 0, 0.28)');
-  crease.addColorStop(0.32, 'rgba(255, 255, 255, 0.14)');
-  crease.addColorStop(0.55, 'rgba(0, 0, 0, 0.14)');
+  // Tactile hardcover quarter-cloth spine hinge band & deep pressed crease groove
+  if (spec.layoutStyle !== 'clean') {
+    ctx.fillStyle = spec.spineColor || '#1A1C1A';
+    ctx.globalAlpha = 0.86;
+    ctx.fillRect(0, 0, 26, H);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = spec.accentColor;
+    ctx.fillRect(25, 0, 2.5, H);
+  }
+
+  const crease = ctx.createLinearGradient(0, 0, 44, 0);
+  crease.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
+  crease.addColorStop(0.55, 'rgba(0, 0, 0, 0.16)');
+  crease.addColorStop(0.68, 'rgba(255, 255, 255, 0.22)');
+  crease.addColorStop(0.84, 'rgba(0, 0, 0, 0.12)');
   crease.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = crease;
-  ctx.fillRect(0, 0, 34, H);
+  ctx.fillRect(0, 0, 44, H);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, W - 2, H - 2);
 }
@@ -251,25 +301,37 @@ export function drawSpineCanvas(canvas, spec) {
   ctx.fillRect(0, 0, W, H);
 
   const shade = ctx.createLinearGradient(0, 0, W, 0);
-  shade.addColorStop(0, 'rgba(0,0,0,0.22)');
-  shade.addColorStop(0.25, 'rgba(255,255,255,0.08)');
-  shade.addColorStop(0.75, 'rgba(0,0,0,0.03)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.25)');
+  shade.addColorStop(0, 'rgba(0,0,0,0.28)');
+  shade.addColorStop(0.28, 'rgba(255,255,255,0.10)');
+  shade.addColorStop(0.72, 'rgba(0,0,0,0.04)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.30)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, H);
 
+  // Classic textbook double headbands (каптал / золотое тиснение)
   ctx.fillStyle = spec.accentColor;
-  ctx.fillRect(W * 0.2, 54, W * 0.6, 8);
-  ctx.fillRect(W * 0.2, H - 62, W * 0.6, 8);
+  ctx.fillRect(W * 0.18, 48, W * 0.64, 7);
+  ctx.fillRect(W * 0.18, 62, W * 0.64, 2);
+  ctx.fillRect(W * 0.18, H - 64, W * 0.64, 2);
+  ctx.fillRect(W * 0.18, H - 55, W * 0.64, 7);
+
+  const spineInk = pickLegibleText(spec.spineColor, spec.textColor);
+  ctx.fillStyle = spineInk;
+  ctx.globalAlpha = 0.85;
+  ctx.font = `700 20px "Inter", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('ОАК', W / 2, H - 96);
+  ctx.fillText('ФГОС', W / 2, 108);
+  ctx.globalAlpha = 1;
 
   ctx.save();
   ctx.translate(W / 2, H / 2);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = pickLegibleText(spec.spineColor, spec.textColor);
-  ctx.font = `700 38px "Manrope", sans-serif`;
+  ctx.fillStyle = spineInk;
+  ctx.font = `700 36px "Onest", "Inter", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText((spec.spineText || spec.title).toUpperCase(), 0, 0, H - 220);
+  ctx.fillText((spec.spineText || spec.title).toUpperCase(), 0, 0, H - 270);
   ctx.restore();
 }
 
@@ -288,38 +350,40 @@ export function drawBackCoverCanvas(canvas, spec) {
   ctx.fillRect(0, 0, W, H);
 
   ctx.fillStyle = spec.accentColor;
-  ctx.fillRect(72, 72, 76, 6);
+  ctx.fillRect(72, 72, 84, 6);
 
   const backInk = pickLegibleText(spec.coverColor, spec.textColor);
   ctx.fillStyle = backInk;
-  ctx.globalAlpha = 0.92;
-  ctx.font = `700 30px "Manrope", sans-serif`;
-  ctx.fillText(spec.title.toUpperCase(), 72, 130);
+  ctx.globalAlpha = 0.94;
+  ctx.font = `700 30px "Onest", "Inter", sans-serif`;
+  ctx.fillText(spec.title.toUpperCase(), 72, 128);
 
-  ctx.globalAlpha = 0.72;
-  ctx.font = `400 22px "Manrope", sans-serif`;
-  ctx.fillText(spec.subtitle || 'Редакционное издание и монография', 72, 174, W - 144);
-  ctx.fillText('Издано в студии Фолио · 2026', 72, 210, W - 144);
+  ctx.globalAlpha = 0.78;
+  ctx.font = `500 22px "Onest", "Inter", sans-serif`;
+  ctx.fillText(spec.subtitle || 'Учебное пособие для специальности АПК', 72, 174, W - 144);
+  ctx.font = `500 18px "Inter", sans-serif`;
+  ctx.fillText('Рекомендовано ЦМК агропромышленных дисциплин ГАОУСПО «ОАК»', 72, 224, W - 144);
+  ctx.fillText('Для лабораторных работ, учебно-опытных хозяйств и подготовки по ФГОС СПО.', 72, 256, W - 144);
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(72, H - 178, 200, 102);
-  ctx.strokeStyle = 'rgba(29, 29, 31, 0.14)';
+  ctx.fillRect(72, H - 178, 224, 102);
+  ctx.strokeStyle = 'rgba(24, 28, 23, 0.14)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(72, H - 178, 200, 102);
-  ctx.fillStyle = '#1D1D1F';
-  for (let i = 0; i < 28; i++) {
+  ctx.strokeRect(72, H - 178, 224, 102);
+  ctx.fillStyle = '#181C17';
+  for (let i = 0; i < 31; i++) {
     const barW = i % 3 === 0 ? 4 : i % 2 === 0 ? 2 : 3;
-    ctx.fillRect(88 + i * 6, H - 162, barW, 60);
+    ctx.fillRect(90 + i * 6, H - 162, barW, 56);
   }
-  ctx.font = `500 14px "JetBrains Mono", monospace`;
-  ctx.fillText('978-5-907412-26-4', 88, H - 88);
+  ctx.font = `600 14px "Inter", sans-serif`;
+  ctx.fillText('ISBN 978-5-907412-26-4', 90, H - 88);
 
-  const crease = ctx.createLinearGradient(W - 32, 0, W, 0);
+  const crease = ctx.createLinearGradient(W - 40, 0, W, 0);
   crease.addColorStop(0, 'rgba(0,0,0,0)');
-  crease.addColorStop(1, 'rgba(0,0,0,0.32)');
+  crease.addColorStop(1, 'rgba(0,0,0,0.34)');
   ctx.fillStyle = crease;
-  ctx.fillRect(W - 32, 0, 32, H);
+  ctx.fillRect(W - 40, 0, 40, H);
 
   ctx.strokeStyle = 'rgba(29, 29, 31, 0.14)';
   ctx.lineWidth = 4;
@@ -327,67 +391,7 @@ export function drawBackCoverCanvas(canvas, spec) {
 }
 
 export function drawSpreadPageCanvas(canvas, spec, spreadImg, pageNumber) {
-  const W = 768;
-  const H = 1024;
-  if (canvas.width !== W) canvas.width = W;
-  if (canvas.height !== H) canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  ctx.fillStyle = spec.pageColor || '#F4F2EC';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = '#1D1D1F';
-  ctx.globalAlpha = 0.5;
-  ctx.font = `500 16px "JetBrains Mono", monospace`;
-  ctx.fillText(spec.title.toUpperCase(), 64, 58);
-  ctx.textAlign = 'right';
-  ctx.fillText(`0${pageNumber}`, W - 64, 58);
-  ctx.textAlign = 'left';
-
-  ctx.globalAlpha = 0.14;
-  ctx.fillRect(64, 76, W - 128, 1.5);
-  ctx.globalAlpha = 1;
-
-  if (pageNumber % 2 === 0 && spreadImg) {
-    drawCoverImageCropped(ctx, spreadImg, 64, 120, W - 128, 660);
-    ctx.fillStyle = '#1D1D1F';
-    ctx.font = `600 22px "Manrope", sans-serif`;
-    ctx.fillText(`Илл. 0${pageNumber} — ${spec.subtitle || spec.title}`, 64, 830, W - 128);
-    ctx.globalAlpha = 0.58;
-    ctx.font = `400 17px "Manrope", sans-serif`;
-    ctx.fillText('Архивная печать, матовая бумага Munken Polar 170 г/м²', 64, 864, W - 128);
-    ctx.globalAlpha = 1;
-  } else {
-    ctx.fillStyle = '#1D1D1F';
-    ctx.font = `600 54px "Cormorant Garamond", Georgia, serif`;
-    ctx.fillText(spec.title, 64, 168, W - 128);
-
-    ctx.fillStyle = spec.accentColor;
-    ctx.fillRect(64, 194, 80, 4);
-
-    ctx.fillStyle = '#1D1D1F';
-    ctx.font = `500 26px "Manrope", sans-serif`;
-    ctx.fillText(spec.subtitle || 'Типографика, ритм и пространство формы', 64, 248, W - 128);
-
-    ctx.fillStyle = 'rgba(29, 29, 31, 0.72)';
-    const colW = (W - 168) / 2;
-    for (let col = 0; col < 2; col++) {
-      const startX = 64 + col * (colW + 40);
-      for (let line = 0; line < 20; line++) {
-        const y = 328 + line * 28;
-        const wFactor = line % 6 === 5 ? 0.62 : line % 4 === 0 ? 0.94 : 0.86;
-        ctx.fillRect(startX, y, colW * wFactor, 6);
-      }
-    }
-  }
-
-  const gutter = ctx.createLinearGradient(0, 0, 48, 0);
-  gutter.addColorStop(0, 'rgba(0,0,0,0.18)');
-  gutter.addColorStop(0.5, 'rgba(0,0,0,0.05)');
-  gutter.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gutter;
-  ctx.fillRect(0, 0, 48, H);
+  drawBookPageCanvas(canvas, spec, spreadImg, pageNumber);
 }
 
 export function createPageEdgeTexture(pageColor) {

@@ -48,6 +48,7 @@ function createStoryBookRig(slotIndex, bumpTex, maxAniso, onTexReady) {
     textColor: ed.textColor,
     accentColor: ed.accentColor,
     layoutStyle: ed.layoutStyle,
+    schemeTopic: ed.schemeTopic,
     isMagazine: ed.format === 'magazine' || ed.format === 'spread',
   };
 
@@ -288,10 +289,10 @@ export function mountScrollStoryStage3D(container, storyState) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const curBgColor = new THREE.Color('#F5F5F7');
-  const targetBgColor = new THREE.Color('#F5F5F7');
+  const curBgColor = new THREE.Color('#F6F4EF');
+  const targetBgColor = new THREE.Color('#F6F4EF');
   scene.background = curBgColor;
-  scene.fog = new THREE.Fog('#F5F5F7', 18, 42);
+  scene.fog = new THREE.Fog('#F6F4EF', 18, 42);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
@@ -394,7 +395,7 @@ export function mountScrollStoryStage3D(container, storyState) {
     smoothPointer.x += (pointer.x - smoothPointer.x) * pAlpha;
     smoothPointer.y += (pointer.y - smoothPointer.y) * pAlpha;
 
-    targetBgColor.set(st.bgHex || '#F5F5F7');
+    targetBgColor.set(st.bgHex || '#F6F4EF');
     const bgAlpha = 1 - Math.exp(-9.5 * dt);
     curBgColor.lerp(targetBgColor, bgAlpha);
     if (scene.fog instanceof THREE.Fog) {

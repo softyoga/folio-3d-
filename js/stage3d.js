@@ -46,10 +46,10 @@ function getBackgroundHex(theme, customHex) {
     case 'warm-stone':
       return '#EAE6DF';
     case 'custom':
-      return customHex || '#F5F5F7';
+      return customHex || '#F6F4EF';
     case 'alabaster':
     default:
-      return '#F5F5F7';
+      return '#F6F4EF';
   }
 }
 
@@ -73,6 +73,8 @@ function buildEditionSpecForSlot(config, slotIndex, mediaLibrary) {
 
   if (config.ensembleMode === 'solo' || slotIndex === 0) {
     return {
+      editionId: activeEdition.id,
+      schemeTopic: activeEdition.schemeTopic || 'agronomy',
       title: config.title,
       subtitle: config.subtitle,
       issue: config.issue,
@@ -103,6 +105,8 @@ function buildEditionSpecForSlot(config, slotIndex, mediaLibrary) {
     const matchingEdition = CURATED_EDITIONS.find((e) => e.id === asset.editionId);
     if (matchingEdition) {
       return {
+        editionId: matchingEdition.id,
+        schemeTopic: matchingEdition.schemeTopic || 'agronomy',
         title: matchingEdition.title,
         subtitle: matchingEdition.subtitle,
         issue: matchingEdition.issue,
@@ -120,6 +124,8 @@ function buildEditionSpecForSlot(config, slotIndex, mediaLibrary) {
       };
     }
     return {
+      editionId: activeEdition.id,
+      schemeTopic: activeEdition.schemeTopic || 'agronomy',
       title: asset.name,
       subtitle: config.subtitle,
       issue: config.issue,
@@ -143,6 +149,8 @@ function buildEditionSpecForSlot(config, slotIndex, mediaLibrary) {
   ];
   const ed = pool[slotIndex % pool.length];
   return {
+    editionId: ed.id,
+    schemeTopic: ed.schemeTopic || 'agronomy',
     title: ed.title,
     subtitle: ed.subtitle,
     issue: ed.issue,
@@ -158,6 +166,21 @@ function buildEditionSpecForSlot(config, slotIndex, mediaLibrary) {
     isMagazine: config.format === 'magazine' || config.format === 'spread',
     mediaFit: config.mediaFit,
   };
+}
+
+function updatePageCurlGeometry(geo, width, height, curlHeight, cornerSkew = 0) {
+  const posAttr = geo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const px = posAttr.getX(i);
+    const py = posAttr.getY(i);
+    const u = Math.max(0, Math.min(1, (px + width / 2) / Math.max(0.001, width)));
+    const vNorm = py / Math.max(0.001, height / 2); // -1..1
+    const baseArch = Math.sin(u * Math.PI) * curlHeight;
+    const cornerLift = u * vNorm * cornerSkew;
+    posAttr.setZ(i, baseArch + cornerLift);
+  }
+  posAttr.needsUpdate = true;
+  geo.computeVertexNormals();
 }
 
 function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageReady) {
@@ -177,8 +200,15 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
   const frontCanvas = document.createElement('canvas');
   const spineCanvas = document.createElement('canvas');
   const backCanvas = document.createElement('canvas');
-  const spreadCanvasA = document.createElement('canvas');
-  const spreadCanvasB = document.createElement('canvas');
+  const pageCanvases = Array.from({ length: 6 }, () => document.createElement('canvas'));
+  const pageTextures = [];
+
+  const redrawAllPages = (loadedSpreadImg) => {
+    for (let idx = 0; idx < 6; idx++) {
+      drawSpreadPageCanvas(pageCanvases[idx], spec, loadedSpreadImg, idx);
+      if (pageTextures[idx]) pageTextures[idx].needsUpdate = true;
+    }
+  };
 
   const coverImg = loadImageCached(spec.imageUrl, () => {
     drawFrontCoverCanvas(frontCanvas, spec, loadImageCached(spec.imageUrl));
@@ -186,43 +216,65 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
     onImageReady();
   });
   const spreadImg = loadImageCached(spec.spreadImageUrl, () => {
-    drawSpreadPageCanvas(spreadCanvasB, spec, loadImageCached(spec.spreadImageUrl), 2);
-    spreadTexB.needsUpdate = true;
+    redrawAllPages(loadImageCached(spec.spreadImageUrl));
     onImageReady();
   });
 
   drawFrontCoverCanvas(frontCanvas, spec, coverImg);
   drawSpineCanvas(spineCanvas, spec);
   drawBackCoverCanvas(backCanvas, spec);
-  drawSpreadPageCanvas(spreadCanvasA, spec, spreadImg, 1);
-  drawSpreadPageCanvas(spreadCanvasB, spec, spreadImg, 2);
+  redrawAllPages(spreadImg);
 
   const frontTex = new THREE.CanvasTexture(frontCanvas);
   frontTex.colorSpace = THREE.SRGBColorSpace;
+  frontTex.minFilter = THREE.LinearMipmapLinearFilter;
+  frontTex.magFilter = THREE.LinearFilter;
   frontTex.anisotropy = maxAnisotropy;
 
   const spineTex = new THREE.CanvasTexture(spineCanvas);
   spineTex.colorSpace = THREE.SRGBColorSpace;
+  spineTex.minFilter = THREE.LinearMipmapLinearFilter;
+  spineTex.magFilter = THREE.LinearFilter;
   spineTex.anisotropy = maxAnisotropy;
 
   const backTex = new THREE.CanvasTexture(backCanvas);
   backTex.colorSpace = THREE.SRGBColorSpace;
+  backTex.minFilter = THREE.LinearMipmapLinearFilter;
+  backTex.magFilter = THREE.LinearFilter;
   backTex.anisotropy = maxAnisotropy;
 
-  const spreadTexA = new THREE.CanvasTexture(spreadCanvasA);
-  spreadTexA.colorSpace = THREE.SRGBColorSpace;
-  spreadTexA.anisotropy = maxAnisotropy;
-
-  const spreadTexB = new THREE.CanvasTexture(spreadCanvasB);
-  spreadTexB.colorSpace = THREE.SRGBColorSpace;
-  spreadTexB.anisotropy = maxAnisotropy;
+  const pageMats = [];
+  for (let idx = 0; idx < 6; idx++) {
+    const tex = new THREE.CanvasTexture(pageCanvases[idx]);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = maxAnisotropy;
+    pageTextures.push(tex);
+    disposables.push(tex);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xd4d2ca,
+      map: tex,
+      roughness: 0.99,
+      metalness: 0.0,
+      envMapIntensity: 0.04,
+      side: THREE.FrontSide,
+    });
+    pageMats.push(mat);
+    disposables.push(mat);
+  }
 
   const edgeTex = createPageEdgeTexture(spec.pageColor);
   edgeTex.anisotropy = maxAnisotropy;
 
-  disposables.push(frontTex, spineTex, backTex, spreadTexA, spreadTexB, edgeTex);
+  disposables.push(frontTex, spineTex, backTex, edgeTex);
 
   const root = new THREE.Group();
+  root.userData.editionId = spec.editionId;
+  const bookPivot = new THREE.Group();
+  root.add(bookPivot);
+
   const halfW = dims.width / 2;
   const halfD = dims.depth / 2;
   const coverT = dims.coverThickness;
@@ -281,31 +333,13 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
     metalness: 0.0,
   });
 
-  const pageSpreadMatA = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: spreadTexA,
-    roughness: 0.85,
-    metalness: 0.0,
-    side: THREE.DoubleSide,
-  });
-
-  const pageSpreadMatB = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: spreadTexB,
-    roughness: 0.82,
-    metalness: 0.0,
-    side: THREE.DoubleSide,
-  });
-
   disposables.push(
     coverEdgeMat,
     frontFaceMat,
     backFaceMat,
     spineMat,
     endpaperMat,
-    pageEdgeMat,
-    pageSpreadMatA,
-    pageSpreadMatB
+    pageEdgeMat
   );
 
   const coverGeo = new THREE.BoxGeometry(dims.width, dims.height, coverT);
@@ -322,7 +356,7 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
   backBoard.position.set(0, 0, -halfD + coverT * 0.5);
   backBoard.castShadow = true;
   backBoard.receiveShadow = true;
-  root.add(backBoard);
+  bookPivot.add(backBoard);
 
   const spineGeo = new THREE.CylinderGeometry(
     halfD,
@@ -339,8 +373,9 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
   spineMesh.position.set(-halfW, 0, 0);
   spineMesh.castShadow = true;
   spineMesh.receiveShadow = true;
-  root.add(spineMesh);
+  bookPivot.add(spineMesh);
 
+  // Page block front face (+Z) carries final page 5 beneath sheets 0 & 1
   const pageBlockGeo = new THREE.BoxGeometry(innerW, innerH, innerD);
   disposables.push(pageBlockGeo);
   const pageBlock = new THREE.Mesh(pageBlockGeo, [
@@ -348,28 +383,30 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
     endpaperMat,
     pageEdgeMat,
     pageEdgeMat,
-    pageSpreadMatA,
+    pageMats[5],
     endpaperMat,
   ]);
   pageBlock.position.set(-dims.overhang * 0.5, 0, 0);
   pageBlock.castShadow = true;
   pageBlock.receiveShadow = true;
-  root.add(pageBlock);
+  bookPivot.add(pageBlock);
 
   const frontHinge = new THREE.Group();
   frontHinge.position.set(-halfW, 0, halfD - coverT * 0.5);
 
+  // Front cover inner face (-Z index 5) carries inside front cover (Page 0 passport)
   const frontBoard = new THREE.Mesh(coverGeo, [
     coverEdgeMat,
     coverEdgeMat,
     coverEdgeMat,
     coverEdgeMat,
     frontFaceMat,
-    endpaperMat,
+    pageMats[0],
   ]);
   frontBoard.position.set(halfW, 0, 0);
   frontBoard.castShadow = true;
   frontBoard.receiveShadow = true;
+  frontBoard.userData.isCover = true;
   frontHinge.add(frontBoard);
 
   if (config.format === 'hardcover' || config.format === 'monograph') {
@@ -384,30 +421,48 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
     topBand.position.set(-halfW + 0.03, innerH / 2 + 0.008, 0);
     const botBand = new THREE.Mesh(bandGeo, bandMat);
     botBand.position.set(-halfW + 0.03, -innerH / 2 - 0.008, 0);
-    root.add(topBand, botBand);
+    bookPivot.add(topBand, botBand);
   }
 
-  root.add(frontHinge);
+  bookPivot.add(frontHinge);
 
+  // 2 interactive double-sided turning sheets -> 3 full readable spreads (0-1, 2-3, 4-5)
+  const sheetW = innerW * 0.985;
+  const sheetH = innerH * 0.99;
   const turningPages = [];
-  const pageGeo = new THREE.PlaneGeometry(innerW * 0.985, innerH * 0.99, 10, 1);
-  const posAttr = pageGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const px = posAttr.getX(i);
-    const u = (px + (innerW * 0.985) / 2) / (innerW * 0.985);
-    posAttr.setZ(i, Math.sin(u * Math.PI) * 0.038);
-  }
-  pageGeo.computeVertexNormals();
-  disposables.push(pageGeo);
+  const sheetConfigs = [
+    { frontIdx: 1, backIdx: 2, zOffset: halfD - coverT + 0.012 },
+    { frontIdx: 3, backIdx: 4, zOffset: halfD - coverT + 0.005 },
+  ];
 
-  for (let p = 0; p < 4; p++) {
+  for (let p = 0; p < sheetConfigs.length; p++) {
+    const sc = sheetConfigs[p];
+    const sheetGeo = new THREE.PlaneGeometry(sheetW, sheetH, 16, 6);
+    updatePageCurlGeometry(sheetGeo, sheetW, sheetH, 0.028, 0);
+    disposables.push(sheetGeo);
+
     const pivot = new THREE.Group();
-    pivot.position.set(-halfW + 0.015, 0, halfD - coverT - 0.006 - p * 0.004);
-    const sheet = new THREE.Mesh(pageGeo, p % 2 === 0 ? pageSpreadMatB : pageSpreadMatA);
-    sheet.position.set((innerW * 0.985) / 2, 0, 0);
-    pivot.add(sheet);
-    root.add(pivot);
-    turningPages.push(pivot);
+    pivot.position.set(-halfW + 0.016, 0, sc.zOffset);
+
+    const frontMesh = new THREE.Mesh(sheetGeo, pageMats[sc.frontIdx]);
+    frontMesh.position.set(sheetW / 2, 0, 0.003);
+    frontMesh.userData.pageSide = 'right';
+
+    const backMesh = new THREE.Mesh(sheetGeo, pageMats[sc.backIdx]);
+    backMesh.position.set(sheetW / 2, 0, -0.003);
+    backMesh.rotation.y = Math.PI;
+    backMesh.userData.pageSide = 'left';
+
+    pivot.add(frontMesh, backMesh);
+    bookPivot.add(pivot);
+    turningPages.push({
+      pivot,
+      geo: sheetGeo,
+      sheetW,
+      sheetH,
+      curFlip: 0,
+      lastCurl: -1,
+    });
   }
 
   if (config.ribbonBookmark) {
@@ -431,11 +486,13 @@ function createProceduralBookRig(config, spec, bumpTex, maxAnisotropy, onImageRe
     const ribbon = new THREE.Mesh(ribbonGeo, ribbonMat);
     ribbon.position.set(halfW * 0.25, -dims.height / 2 + 0.04, 0.004);
     ribbon.rotation.z = 0.09;
-    root.add(ribbon);
+    bookPivot.add(ribbon);
   }
 
   return {
     root,
+    bookPivot,
+    halfW,
     frontHinge,
     turningPages,
     disposables,
@@ -505,7 +562,14 @@ function escapeHtml(str) {
 
 export function mountBookStage3D(
   hostContainer,
-  { config, mediaLibrary = [], isPlaying = true, interactive = true, testId = 'studio-3d-stage' }
+  {
+    config,
+    mediaLibrary = [],
+    isPlaying = true,
+    interactive = true,
+    testId = 'studio-3d-stage',
+    onBookInteract,
+  }
 ) {
   let currentConfig = config;
   let currentMedia = mediaLibrary;
@@ -516,7 +580,7 @@ export function mountBookStage3D(
     <div class="relative w-full h-full overflow-hidden select-none" data-testid="${testId}" data-preset="${escapeHtml(config.preset)}" data-format="${escapeHtml(config.format)}" data-playing="${isPlaying ? 'true' : 'false'}">
       <div class="w-full h-full cursor-grab active:cursor-grabbing js-canvas-mount" style="border-radius: ${config.cornerRadius}px; overflow: hidden;"></div>
       <div class="js-overlay-root pointer-events-none absolute inset-0 flex justify-center px-6 text-center items-end pb-8 hidden"></div>
-      <div class="js-context-lost absolute inset-0 flex items-center justify-center bg-[#F5F5F7] text-[#1D1D1F] text-sm font-medium hidden">Восстановление 3D-сцены…</div>
+      <div class="js-context-lost absolute inset-0 flex items-center justify-center text-sm font-medium hidden" style="background-color:#F6F4EF;color:#181C17;">Восстановление 3D-сцены…</div>
     </div>
   `;
 
@@ -582,7 +646,7 @@ export function mountBookStage3D(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
   renderer.setSize(width, height, false);
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
@@ -767,6 +831,10 @@ export function mountBookStage3D(
     if (!currentPlaying) requestRender();
   });
 
+  let pointerDownXY = null;
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
   const onPointerMove = (e) => {
     if (!interactive) return;
     const rect = container.getBoundingClientRect();
@@ -774,17 +842,46 @@ export function mountBookStage3D(
     pointerOffset.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerOffset.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
   };
+  const onPointerDown = (e) => {
+    pointerDownXY = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e) => {
+    if (!interactive || !onBookInteract || !pointerDownXY) return;
+    const moved = Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y);
+    pointerDownXY = null;
+    if (moved > 7) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(booksGroup.children, true);
+    if (hits.length === 0) return;
+    let obj = hits[0].object;
+    let pageSide = obj.userData?.pageSide || null;
+    while (obj && obj !== booksGroup && !obj.userData?.editionId) {
+      if (!pageSide && obj.userData?.pageSide) pageSide = obj.userData.pageSide;
+      obj = obj.parent;
+    }
+    const clickedEditionId = obj?.userData?.editionId || null;
+    onBookInteract({ editionId: clickedEditionId, pageSide });
+  };
   container.addEventListener('pointermove', onPointerMove, { passive: true });
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointerup', onPointerUp);
 
   function applyChoreographyAtCurrentTime(dt = 0.016, allowSmooth = true) {
     const cfg = currentConfig;
     const n = rigs.length;
     const tNorm = normalizeLoopTime(currentTime, cfg.loopDuration);
-    const maxOpenRad = (145 * Math.PI) / 180;
+    const maxOpenRad = (158 * Math.PI) / 180;
     const samePreset = cfg.preset === prevPresetId;
     prevPresetId = cfg.preset;
 
-    const alpha = allowSmooth ? 1 - Math.exp(-12 * Math.min(dt, 0.08)) : 1;
+    // Dramatic silky spring speed for book cover & page turns
+    const alpha = allowSmooth ? 1 - Math.exp(-7.8 * Math.min(dt, 0.08)) : 1;
+    const flipAlpha = allowSmooth ? 1 - Math.exp(-6.2 * Math.min(dt, 0.08)) : 1;
+    const targetSpread = Math.max(0, Math.min(2, Math.round(cfg.spreadIndex ?? 0)));
     let anyMoving = false;
 
     for (let i = 0; i < n; i++) {
@@ -804,8 +901,8 @@ export function mountBookStage3D(
         twist: cfg.twist,
         warp: cfg.warp,
       });
-      const targetRotX = tr.rotX + smoothPointer.y * 0.06;
-      const targetRotY = tr.rotY + smoothPointer.x * 0.1;
+      const targetRotX = tr.rotX + smoothPointer.y * (cfg.openAngle > 20 ? 0.008 : 0.06);
+      const targetRotY = tr.rotY + smoothPointer.x * (cfg.openAngle > 20 ? 0.015 : 0.1);
       const targetRotZ = tr.rotZ;
 
       const jumpDist = Math.hypot(
@@ -820,7 +917,8 @@ export function mountBookStage3D(
         rig.curPos.set(tr.x, tr.y, tr.z);
         rig.curRot.set(targetRotX, targetRotY, targetRotZ);
         rig.curScale = tr.scale;
-        rig.curOpen = tr.openAmount;
+        // Start slightly closed on first frame of 'flip' preset so opening animation plays dramatically!
+        rig.curOpen = !rig.initialized && cfg.preset === 'flip' && cfg.openAngle > 40 ? 0.04 : tr.openAmount;
         rig.initialized = true;
       } else {
         const dx = tr.x - rig.curPos.x;
@@ -850,7 +948,7 @@ export function mountBookStage3D(
             Math.abs(drz) +
             Math.abs(ds) +
             Math.abs(do_) >
-          0.015
+          0.008
         ) {
           anyMoving = true;
         }
@@ -864,22 +962,51 @@ export function mountBookStage3D(
       const coverOpenRad = rig.curOpen * maxOpenRad;
       rig.frontHinge.rotation.y = -coverOpenRad;
 
+      // Dynamic center-of-spread offset + anticipation lift arc when opening!
+      const openLiftArc = Math.sin(Math.min(1, rig.curOpen) * Math.PI) * 0.18;
+      const centerShiftX =
+        cfg.ensembleMode === 'solo' || cfg.preset === 'flip'
+          ? rig.curOpen * rig.halfW * 0.92
+          : rig.curOpen * rig.halfW * 0.45;
+      rig.bookPivot.position.set(centerShiftX, openLiftArc, rig.curOpen * 0.18);
+
       const pageCount = rig.turningPages.length;
       for (let p = 0; p < pageCount; p++) {
-        const pageGroup = rig.turningPages[p];
-        if (coverOpenRad < 0.03) {
-          pageGroup.visible = false;
-          pageGroup.rotation.y = 0;
+        const sheet = rig.turningPages[p];
+        if (coverOpenRad < 0.04) {
+          sheet.pivot.visible = false;
+          sheet.pivot.rotation.y = 0;
+          sheet.curFlip = 0;
         } else {
-          pageGroup.visible = true;
-          const pageRatio = (p + 1) / (pageCount + 1);
-          const flutter =
-            Math.sin(tr.pageFlipPhase * Math.PI * 2 - p * 0.85) * 0.22 * rig.curOpen;
-          const targetAngle = Math.max(
-            0.02,
-            Math.min(coverOpenRad - 0.04, coverOpenRad * pageRatio + flutter)
+          sheet.pivot.visible = true;
+          const wantsTurnedLeft = targetSpread >= p + 1 ? 1 : 0;
+          const df = wantsTurnedLeft - sheet.curFlip;
+          sheet.curFlip += df * flipAlpha;
+          if (Math.abs(df) > 0.005) anyMoving = true;
+
+          // Right-hand stack: smaller p (Sheet 0) MUST have larger angle (closer to +Z viewer) than Sheet 1!
+          // Left-hand stack: larger p (Sheet 1, last flipped) MUST have smaller angle (closer to +Z viewer) than Sheet 0!
+          const restRightAngle = 0.075 - p * 0.042;
+          const restLeftAngle = Math.max(
+            restRightAngle + 0.12,
+            coverOpenRad - 0.035 - p * 0.055
           );
-          pageGroup.rotation.y = -targetAngle;
+          const flutter =
+            Math.abs(df) < 0.04
+              ? Math.sin(tr.pageFlipPhase * Math.PI * 2 - p * 0.85) * 0.015 * rig.curOpen
+              : 0;
+          const curAngle = restRightAngle + (restLeftAngle - restRightAngle) * sheet.curFlip + flutter;
+          sheet.pivot.rotation.y = -Math.max(0.015, Math.min(coverOpenRad - 0.02, curAngle));
+
+          // Live paper curl deformation peaking mid-flight during flip OR opening!
+          const flightBell = Math.sin(sheet.curFlip * Math.PI);
+          const coverBell = Math.sin(Math.min(1, rig.curOpen) * Math.PI) * 0.35;
+          const curlH = 0.022 + flightBell * 0.22 + coverBell * 0.1;
+          const skew = flightBell * 0.085 * (wantsTurnedLeft ? 1 : -1);
+          if (Math.abs(curlH - sheet.lastCurl) > 0.002) {
+            updatePageCurlGeometry(sheet.geo, sheet.sheetW, sheet.sheetH, curlH, skew);
+            sheet.lastCurl = curlH;
+          }
         }
       }
     }
@@ -1088,6 +1215,8 @@ export function mountBookStage3D(
       window.clearTimeout(frameId);
       resizeObserver.disconnect();
       container.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
       controls.dispose();

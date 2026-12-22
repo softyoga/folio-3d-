@@ -121,7 +121,7 @@ export function mountStudioPage(
   }
 
   rootContainer.innerHTML = `
-    <div class="h-screen w-screen overflow-hidden flex flex-col bg-[#F5F5F7] text-[#1D1D1F] select-none" data-testid="studio-page">
+    <div class="h-screen w-screen overflow-hidden flex flex-col select-none" style="background-color: #F6F4EF; color: #181C17;" data-testid="studio-page">
       <!-- TOP STUDIO BAR -->
       <header class="h-[52px] shrink-0 bg-white border-b border-[#E6E6EA] px-3 flex items-center justify-between gap-2 z-30">
         <div class="flex items-center gap-2 min-w-0">
@@ -165,7 +165,7 @@ export function mountStudioPage(
             <span class="hidden sm:inline">Сохранить</span>
           </button>
 
-          <button type="button" data-testid="export-btn" class="js-export-btn h-8 px-3.5 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+          <button type="button" data-testid="export-btn" class="js-export-btn oak-btn-primary h-8 px-3.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer">
             ${iconSvg('download', 'w-3.5 h-3.5')}
             <span>Экспорт</span>
           </button>
@@ -197,7 +197,8 @@ export function mountStudioPage(
               ['Ctrl / ⌘ + Z', 'Отменить действие'],
               ['Ctrl / ⌘ + Shift + Z', 'Повторить действие'],
               ['R', 'Сбросить ракурс камеры'],
-              ['Мышь', 'Вращение и зум 3D-сцены'],
+              ['← / →', 'Листать страницы книги'],
+              ['Мышь', 'Клик по книге / Вращение 3D'],
             ]
               .map(
                 ([key, desc]) => `
@@ -338,8 +339,19 @@ export function mountStudioPage(
             </div>
           </div>
 
-          <div class="js-stage-host flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden">
+          <div class="js-stage-host flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden relative">
             <div class="js-stage-frame relative rounded-2xl overflow-hidden shadow-[0_18px_50px_rgba(15,15,20,0.16)] border border-black/[0.1] bg-[#0B0B0D]" style="width: 520px; height: 680px;"></div>
+
+            <!-- Interactive 3D Book Reader Controls HUD -->
+            <div class="js-reader-bar hidden absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1.5 rounded-full bg-white/95 backdrop-blur border border-black/[0.1] shadow-xl overflow-x-auto no-scrollbar" style="bottom: 20px; max-width: 96%;">
+              <button type="button" class="js-page-prev h-7 px-2.5 rounded-full text-[11px] font-medium text-[#1D1D1F] hover:bg-[#F4F4F7] disabled:opacity-35 transition-colors cursor-pointer whitespace-nowrap shrink-0" title="Предыдущая страница (←)">‹ Пред.</button>
+              <button type="button" data-spread="0" class="js-spread-btn h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0">Титул · Схема 1</button>
+              <button type="button" data-spread="1" class="js-spread-btn h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0">Стр. 2–3 · Схема 2</button>
+              <button type="button" data-spread="2" class="js-spread-btn h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0">Стр. 4–5 · Практикум</button>
+              <button type="button" class="js-page-next h-7 px-2.5 rounded-full text-[11px] font-medium text-[#1D1D1F] hover:bg-[#F4F4F7] disabled:opacity-35 transition-colors cursor-pointer whitespace-nowrap shrink-0" title="Следующая страница (→)">След. ›</button>
+              <span class="h-4 w-px bg-black/[0.1] shrink-0" style="margin: 0 2px;"></span>
+              <button type="button" class="js-read-zoom h-7 px-2.5 rounded-full text-[11px] font-medium border border-black/[0.08] transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1" title="Приблизить к тексту и схемам">Ближе</button>
+            </div>
           </div>
         </main>
 
@@ -413,6 +425,82 @@ export function mountStudioPage(
   const inspectorScrollEl = rootContainer.querySelector('.js-inspector-scroll');
   const toastEl = rootContainer.querySelector('.js-toast');
 
+  const readerBarEl = rootContainer.querySelector('.js-reader-bar');
+  const pagePrevBtn = rootContainer.querySelector('.js-page-prev');
+  const pageNextBtn = rootContainer.querySelector('.js-page-next');
+  const spreadBtns = Array.from(rootContainer.querySelectorAll('.js-spread-btn'));
+  const readZoomBtn = rootContainer.querySelector('.js-read-zoom');
+
+  function setSpread(nextIdx) {
+    const clamped = Math.max(0, Math.min(2, nextIdx));
+    const cfg = getConfig();
+    updateActiveConfig(
+      {
+        spreadIndex: clamped,
+        openAngle: cfg.openAngle > 20 ? cfg.openAngle : 142,
+      },
+      true
+    );
+  }
+
+  function openBookInReader(editionId) {
+    const cfg = getConfig();
+    const targetId = editionId || cfg.activeEditionId;
+    const ed = CURATED_EDITIONS.find((e) => e.id === targetId);
+    const meta = MOTION_PRESETS.find((p) => p.id === 'flip');
+    if (ed) {
+      const fmt = FORMAT_META[ed.format];
+      updateActiveConfig(
+        {
+          preset: 'flip',
+          ensembleMode: 'solo',
+          activeEditionId: ed.id,
+          projectName: `${ed.title} — ${meta ? meta.name : 'Листание'}`,
+          format: ed.format,
+          title: ed.title,
+          subtitle: ed.subtitle,
+          issue: ed.issue,
+          spineText: ed.spineText,
+          layoutStyle: ed.layoutStyle,
+          coverColor: ed.coverColor,
+          spineColor: ed.spineColor,
+          pageColor: ed.pageColor,
+          textColor: ed.textColor,
+          accentColor: ed.accentColor,
+          customCoverDataUrl: null,
+          customSpreadDataUrl: null,
+          thickness: fmt.defaultThickness,
+          aspectScale: fmt.defaultAspect,
+          ribbonBookmark: ed.format === 'hardcover' || ed.format === 'monograph',
+          paperFinish: ed.format === 'magazine' ? 'glossy' : 'matte',
+          openAngle: 142,
+          spreadIndex: 0,
+          aspectRatio: '4:3',
+          cameraPreset: 'front',
+          cameraZoom: 1.42,
+          cameraRoute: [],
+          backgroundTheme: 'warm-stone',
+        },
+        true
+      );
+      showToast(`Книга открыта: ${ed.title}`);
+    } else {
+      updateActiveConfig(
+        {
+          preset: 'flip',
+          ensembleMode: 'solo',
+          aspectRatio: '4:3',
+          openAngle: 142,
+          spreadIndex: 0,
+          cameraPreset: 'front',
+          cameraZoom: 1.42,
+          cameraRoute: [],
+        },
+        true
+      );
+    }
+  }
+
   // Mount 3D Stage
   const stage3d = mountBookStage3D(stageFrameEl, {
     config: getConfig(),
@@ -420,6 +508,23 @@ export function mountStudioPage(
     isPlaying,
     interactive: true,
     testId: 'studio-3d-stage',
+    onBookInteract: ({ editionId, pageSide }) => {
+      const cfg = getConfig();
+      if (cfg.preset !== 'flip' && cfg.ensembleMode !== 'solo') {
+        openBookInReader(editionId);
+        return;
+      }
+      if (cfg.openAngle <= 20) {
+        updateActiveConfig({ openAngle: 142, cameraPreset: 'front', cameraZoom: 1.42 }, true);
+        return;
+      }
+      const curSpread = Math.max(0, Math.min(2, Math.round(cfg.spreadIndex ?? 0)));
+      if (pageSide === 'left') {
+        if (curSpread > 0) setSpread(curSpread - 1);
+      } else {
+        setSpread(curSpread < 2 ? curSpread + 1 : 0);
+      }
+    },
   });
 
   // ResizeObserver for stageFrame
@@ -525,11 +630,14 @@ export function mountStudioPage(
             preset: presetId,
             ensembleMode: isSolo ? 'solo' : 'collection',
             itemCount: meta.recommendedCount,
-            cameraPreset: meta.recommendedCamera,
+            cameraPreset: presetId === 'flip' ? 'front' : meta.recommendedCamera,
+            aspectRatio: presetId === 'flip' ? '4:3' : shot.config.aspectRatio,
+            cameraZoom: presetId === 'flip' ? 1.42 : shot.config.cameraZoom,
             cameraRoute: [],
+            spreadIndex: 0,
             openAngle:
               presetId === 'flip'
-                ? Math.max(105, shot.config.openAngle)
+                ? 142
                 : shot.config.format === 'spread'
                   ? 120
                   : 0,
@@ -567,7 +675,8 @@ export function mountStudioPage(
         customSpreadDataUrl: null,
         thickness: fmt.defaultThickness,
         aspectScale: fmt.defaultAspect,
-        openAngle: ed.format === 'spread' ? 120 : cfg.preset === 'flip' ? 110 : 0,
+        openAngle: ed.format === 'spread' ? 142 : cfg.preset === 'flip' ? 142 : cfg.openAngle > 20 ? 142 : 0,
+        spreadIndex: 0,
         paperFinish: ed.format === 'magazine' ? 'glossy' : 'matte',
         ribbonBookmark: ed.format === 'hardcover' || ed.format === 'monograph',
         overlayText: ed.title,
@@ -1461,12 +1570,32 @@ export function mountStudioPage(
       }`;
     });
     const isOpen = cfg.openAngle > 20;
+    const curSpread = Math.max(0, Math.min(2, Math.round(cfg.spreadIndex ?? 0)));
+    const isReadZoom = cfg.cameraZoom >= 1.64 && cfg.cameraPreset === 'front';
+
     openBookBtn.className = `js-open-book-btn ml-0.5 h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
       isOpen
-        ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+        ? 'oak-active-pill'
         : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:bg-[#F5F5F7]'
     }`;
-    openBookLabel.textContent = isOpen ? 'Закрыть' : 'Раскрыть';
+    openBookLabel.textContent = isOpen ? 'Закрыть книгу' : 'Открыть в 3D';
+
+    readerBarEl.classList.toggle('hidden', !isOpen && cfg.preset !== 'flip');
+    pagePrevBtn.disabled = curSpread <= 0;
+    pageNextBtn.disabled = curSpread >= 2;
+    spreadBtns.forEach((btn) => {
+      const active = Number(btn.dataset.spread) === curSpread;
+      btn.className = `js-spread-btn h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+        active ? 'oak-active-pill' : 'text-[#525258] hover:bg-[#F4F4F7]'
+      }`;
+    });
+    readZoomBtn.className = `js-read-zoom h-7 px-2.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+      isReadZoom
+        ? 'oak-active-pill'
+        : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:bg-[#F4F4F7]'
+    }`;
+    readZoomBtn.textContent = isReadZoom ? 'Полный разворот' : 'Крупнее';
+
     playBtn.title = isPlaying ? 'Пауза анимации (Пробел)' : 'Запустить анимацию (Пробел)';
     playIconEl.innerHTML = iconSvg(isPlaying ? 'pause' : 'play', 'w-3 h-3');
     playLabelEl.textContent = isPlaying ? 'Пауза' : 'Старт';
@@ -1673,7 +1802,42 @@ export function mountStudioPage(
   );
   openBookBtn.addEventListener('click', () => {
     const cfg = getConfig();
-    updateActiveConfig({ openAngle: cfg.openAngle > 20 ? 0 : 120 }, true);
+    if (cfg.preset !== 'flip' && cfg.ensembleMode !== 'solo') {
+      openBookInReader(cfg.activeEditionId);
+    } else {
+      const opening = cfg.openAngle <= 20;
+      updateActiveConfig(
+        {
+          openAngle: opening ? 142 : 0,
+          cameraPreset: opening ? 'front' : cfg.cameraPreset,
+          cameraZoom: opening ? 1.42 : 1.0,
+        },
+        true
+      );
+    }
+  });
+  pagePrevBtn.addEventListener('click', () => {
+    const curSpread = Math.max(0, Math.min(2, Math.round(getConfig().spreadIndex ?? 0)));
+    if (curSpread > 0) setSpread(curSpread - 1);
+  });
+  pageNextBtn.addEventListener('click', () => {
+    const curSpread = Math.max(0, Math.min(2, Math.round(getConfig().spreadIndex ?? 0)));
+    if (curSpread < 2) setSpread(curSpread + 1);
+  });
+  spreadBtns.forEach((btn) =>
+    btn.addEventListener('click', () => setSpread(Number(btn.dataset.spread || '0')))
+  );
+  readZoomBtn.addEventListener('click', () => {
+    const cfg = getConfig();
+    const isClose = cfg.cameraZoom >= 1.64 && cfg.cameraPreset === 'front';
+    updateActiveConfig(
+      {
+        cameraPreset: 'front',
+        cameraZoom: isClose ? 1.42 : 1.76,
+        openAngle: cfg.openAngle > 20 ? cfg.openAngle : 142,
+      },
+      true
+    );
   });
   playBtn.addEventListener('click', () => {
     isPlaying = !isPlaying;
@@ -1691,6 +1855,20 @@ export function mountStudioPage(
       e.preventDefault();
       isPlaying = !isPlaying;
       syncAll();
+    } else if (e.code === 'ArrowRight') {
+      const cfg = getConfig();
+      const curSpread = Math.max(0, Math.min(2, Math.round(cfg.spreadIndex ?? 0)));
+      if (cfg.openAngle > 20 && curSpread < 2) {
+        e.preventDefault();
+        setSpread(curSpread + 1);
+      }
+    } else if (e.code === 'ArrowLeft') {
+      const cfg = getConfig();
+      const curSpread = Math.max(0, Math.min(2, Math.round(cfg.spreadIndex ?? 0)));
+      if (cfg.openAngle > 20 && curSpread > 0) {
+        e.preventDefault();
+        setSpread(curSpread - 1);
+      }
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       if (e.shiftKey) handleRedo();

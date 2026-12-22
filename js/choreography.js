@@ -523,18 +523,18 @@ export function computeItemTransform(preset, index, count, tNormalized, params) 
 
     case 'flip':
     default: {
-      const breath = 0.5 - 0.5 * Math.cos(tLocal * TAU);
-      const heroOpen = Math.max(baseOpen, 0.22 + breath * 0.74);
+      const heroOpen = clamp(baseOpen, 0, 1);
+      const readingMode = heroOpen > 0.45 ? 0.14 : 1;
       const offsetX = centeredIdx * 2.5 * spacing;
       res = {
-        x: offsetX + heroOpen * 0.35,
-        y: Math.sin(tLocal * TAU) * 0.14 * wave,
+        x: offsetX,
+        y: Math.sin(tLocal * TAU) * 0.04 * wave * readingMode,
         z: 0,
-        rotX: tiltRad * 0.5 + 0.12 + Math.cos(tLocal * TAU) * 0.08,
-        rotY: -0.32 + Math.sin(tLocal * TAU) * 0.34,
-        rotZ: Math.sin(tLocal * TAU) * 0.04,
-        scale: baseScale * 1.18,
-        openAmount: clamp(heroOpen, 0, 1),
+        rotX: tiltRad * 0.25 + (heroOpen > 0.45 ? 0.02 : 0.1) + Math.cos(tLocal * TAU) * 0.02 * readingMode,
+        rotY: (heroOpen > 0.45 ? 0 : -0.22) + Math.sin(tLocal * TAU) * 0.14 * readingMode,
+        rotZ: Math.sin(tLocal * TAU) * 0.015 * readingMode,
+        scale: baseScale * (heroOpen > 0.45 ? 1.14 : 1.16),
+        openAmount: heroOpen,
         pageFlipPhase: tLocal,
       };
       break;
