@@ -8,6 +8,8 @@ import { folioLogoMarkHtml } from './brandMark.js';
 import { iconSvg } from './icons.js';
 import { createIceScrollController } from './smoothScroll.js';
 import { mountScrollStoryStage3D } from './storyStage3d.js';
+import { fetchSession } from './api.js';
+import { bindHeaderEvents, renderHeaderHtml } from './layout.js';
 
 const RESOLUTIONS = ['720p', '1080p', '2K', '4K'];
 
@@ -127,28 +129,9 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
   rootContainer.innerHTML = `
     <div class="min-h-screen" style="background-color: #F6F4EF; color: #181C17;">
-      <!-- Floating 3-Zone Top Navigation Bar -->
-      <div class="fixed top-4 inset-x-0 z-50 px-4 sm:px-8 pointer-events-none">
-        <header class="pointer-events-auto max-w-[1320px] mx-auto h-14 px-4 sm:px-5 rounded-full shadow-[0_2px_18px_rgba(24,28,23,0.06)] flex items-center justify-between gap-6 border" style="background-color: rgba(252, 250, 245, 0.92); backdrop-filter: blur(12px); border-color: rgba(24, 28, 23, 0.09);">
-          <button type="button" data-scroll="0" class="flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.03em] whitespace-nowrap shrink-0 cursor-pointer" style="color: #181C17;">
-            ${folioLogoMarkHtml('w-6 h-6')}
-            <span>фолио</span>
-            <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full" style="color: #1F5E3B; background-color: rgba(31, 94, 59, 0.09);">ОАК</span>
-          </button>
-
-          <nav aria-label="Разделы сайта" class="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#1D1D1F]/75">
-            <button type="button" data-scroll="0.35" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Библиотека</button>
-            <button type="button" data-scroll="0.62" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Редактор</button>
-            <button type="button" data-scroll="0.82" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Пластика</button>
-            <button type="button" data-scroll="0.95" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Форматы</button>
-            <button type="button" data-open-studio="grid" class="hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 cursor-pointer">Студия</button>
-          </nav>
-
-          <button type="button" data-open-studio="flip" class="oak-btn-primary inline-flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-            <span>Открыть и читать</span>
-            ${iconSvg('arrowRight', 'w-3.5 h-3.5')}
-          </button>
-        </header>
+      <!-- Floating Unified Navigation Bar (all 7 pages + role indicator) -->
+      <div id="landing-unified-header">
+        ${renderHeaderHtml({ active: 'home', session: { role: 'guest', user: null } })}
       </div>
 
       <main id="top">
@@ -1010,6 +993,15 @@ export function mountLandingPage(rootContainer, { onOpenStudio }) {
 
   iceScroll.syncImmediate();
   updateExportControls();
+
+  const headerHost = rootContainer.querySelector('#landing-unified-header');
+  if (headerHost) {
+    bindHeaderEvents(headerHost);
+    fetchSession().then((session) => {
+      headerHost.innerHTML = renderHeaderHtml({ active: 'home', session });
+      bindHeaderEvents(headerHost);
+    });
+  }
 
   return {
     destroy() {

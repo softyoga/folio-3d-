@@ -1,0 +1,21 @@
+{
+  "name": "folio-oak-platform",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Интерактивная 3D-библиотека «Фолио» с Node.js + Express + PostgreSQL (чистый SQL, без ORM и SQLite), RBAC (3 роли) и админ-панелью CRUD",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "db:init": "node server/dbInit.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "pg": "^8.13.3"
+  }
+}

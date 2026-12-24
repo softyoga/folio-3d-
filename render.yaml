@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: folio-3d-platform
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run db:init && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: folio-db
+          property: connectionString
+      - key: SESSION_TTL_DAYS
+        value: "7"
+      - key: SEED_ADMIN_EMAIL
+        value: admin@folio-oak.ru
+      - key: SEED_ADMIN_PASSWORD
+        value: AdminFolio2026!
+      - key: SEED_USER_EMAIL
+        value: student@folio-oak.ru
+      - key: SEED_USER_PASSWORD
+        value: StudentFolio2026!
+
+databases:
+  - name: folio-db
+    plan: free
+    databaseName: folio_db
+    user: folio_user
